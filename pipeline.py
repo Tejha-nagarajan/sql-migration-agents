@@ -4,9 +4,14 @@ from uuid import uuid4
 from agents.optimizer import optimize
 from agents.translator import translate
 from agents.validator import validate
+import storage
 
 
-def run_pipeline(source_sql: str, dialect: str, max_attempts: int = 3) -> dict:
+def _run_pipeline_body(
+    source_sql: str,
+    dialect: str,
+    max_attempts: int = 3,
+) -> dict:
     if max_attempts < 1:
         raise ValueError("max_attempts must be at least 1.")
 
@@ -95,3 +100,13 @@ def run_pipeline(source_sql: str, dialect: str, max_attempts: int = 3) -> dict:
         "sample_rows": sample_rows,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
+
+
+def run_pipeline(source_sql: str, dialect: str, max_attempts: int = 3) -> dict:
+    try:
+        result = _run_pipeline_body(source_sql, dialect, max_attempts)
+        storage.save_run(result)
+        return result
+    except Exception as error:
+        storage.save_error("run_pipeline", str(error))
+        raise
