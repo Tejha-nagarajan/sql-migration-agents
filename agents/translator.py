@@ -5,6 +5,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
 
+from agents.schema import get_schema
+
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 client = OpenAI(
@@ -14,10 +16,16 @@ client = OpenAI(
 
 
 def translate(source_sql: str, dialect: str, feedback: str | None = None) -> str:
+    schema = get_schema()
     system_prompt = (
         f"You are an expert database migration engineer. Convert the given "
         f"{dialect} SQL to Azure SQL (T-SQL). Keep the same meaning. "
-        "The target tables are employees and departments. Return ONLY the SQL, "
+        "The target tables are employees and departments. "
+        "Target database schema (use ONLY these tables and columns):\n"
+        f"{schema}\n"
+        "If the source references a column not in the schema, map it to the "
+        "closest matching real column (for example emp_name -> name) and never "
+        "invent column names. Return ONLY the SQL, "
         "with no explanation and no markdown fences."
     )
     user_message = source_sql
